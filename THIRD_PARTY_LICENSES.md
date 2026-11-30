@@ -126,3 +126,19 @@ OneJev and its serving code are Apache License 2.0 (Copyright OmniJev Team). Thi
 vendor OneJev weights, training code, or the `qev`/`flide` packages; install and run them separately
 per the model card. The unrelated PyPI package named `qev` is not the OneJev server — install from the
 OneJev GitHub repository as the model card instructs.
+
+## UltraBERT-JEV
+
+The `--model ultrabert-jev` adapter (`s1a/decision_models/ultrabert_jev.py`) loads an official UltraBERT-JEV
+checkpoint in process with `transformers.AutoModelForMaskedLM` (`uv sync --extra ultrabert-jev`). The released
+weights
+([ultrabert-jev-380m-sigmoid-norm](https://huggingface.co/Athekunal/ultrabert-jev-380m-sigmoid-norm),
+[softmax-yes](https://huggingface.co/Athekunal/ultrabert-jev-380m-softmax-yes),
+[softmax-yesno](https://huggingface.co/Athekunal/ultrabert-jev-380m-softmax-yesno),
+[sqrt-softplus](https://huggingface.co/Athekunal/ultrabert-jev-380m-sqrt-softplus))
+are Apache License 2.0 (card license; author [Athekunal](https://huggingface.co/Athekunal); paper
+https://arxiv.org/abs/2611.17867). The base encoder
+[dmis-lab/UltraBERT-380M](https://huggingface.co/dmis-lab/UltraBERT-380M) is also Apache License 2.0.
+This repository does not vendor UltraBERT-JEV weights or training code; install the extra and load a checkpoint
+separately per the model card. The optional `evidence_head/` on the sigmoid-norm card is out of scope for this
+adapter.

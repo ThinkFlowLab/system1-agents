@@ -16,6 +16,7 @@ from s1a.decision_models.jev import JevModel, jev_question
 from s1a.decision_models.laya import LayaModel
 from s1a.decision_models.omnijev import OmniJevModel
 from s1a.decision_models.onejev import OneJevModel
+from s1a.decision_models.ultrabert_jev import UltraBertJevModel
 from s1a.decision_models.types import (
     Answer,
     Choice,
@@ -58,6 +59,7 @@ __all__ = [
     "NoulQuestion",
     "OmniJevModel",
     "OneJevModel",
+    "UltraBertJevModel",
     "Observation",
     "Question",
     "RandomModel",

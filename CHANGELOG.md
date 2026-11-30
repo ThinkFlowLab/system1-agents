@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `--model ultrabert-jev`: [UltraBERT-JEV](https://arxiv.org/abs/2611.17867) (Apache-2.0, ~380M encoder) as an
+  in-process decision backend. Default is `Athekunal/ultrabert-jev-380m-sigmoid-norm` after
+  `uv sync --extra ultrabert-jev` (`transformers>=5.20.2`, the card-tested release that already ships the UltraBERT
+  class, and `torch>=2.9`). `ULTRABERT_JEV_MODEL` selects the other official recipes or a local path;
+  `ULTRABERT_JEV_RECIPE` is required when the path name does not contain a recipe. Loads in fp32 with
+  `trust_remote_code=False`. The card prompt and recipe normalisation (sigmoid-norm, softmax-yes, softmax-yesno,
+  sqrt-softplus) produce a `decide_many` distribution. Text only (images dropped, no screenshot field); noul is a
+  two-option Yes/No or criteria mapping. Weights are not vendored. Contract tests stub the forward pass; live
+  qualification is not claimed (#137).
+
 ## 0.4.0 - 2026-11-13
 
 ### Added

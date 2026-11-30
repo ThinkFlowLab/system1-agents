@@ -59,5 +59,8 @@ Variables can be exported in your shell or placed in a `.env` file at the root o
 | `ONEJEV_TIMEOUT_S` | `onejev` model | `30` | Deadline per decision in seconds, the one refused-connection / 502 / 504 retry included. A finite number above 0. Raise for large checkpoints or a cold load. |
 | `CUA_DRIVER_BIN` | `desktop` agent | `cua-driver` | Path to the `cua-driver` executable on Windows or macOS when not located on `PATH`. |
 | `CUA_DRIVER_PERMISSION_MODE` | `desktop` agent | `standard` | Permission mode passed to `cua-driver mcp` (`standard`, or `bounded` for restricted capability manifests). |
-| `HF_HOME` | Hugging Face runtime | `~/.cache/huggingface` | Cache directory where Laya and Cua-S1 checkpoints are downloaded on first run. |
+| `ULTRABERT_JEV_MODEL` | `ultrabert-jev` model | `Athekunal/ultrabert-jev-380m-sigmoid-norm` | Checkpoint: `sigmoid-norm` (default), `softmax-yes`, `softmax-yesno`, `sqrt-softplus`, a Hugging Face id or URL, or a local path. |
+| `ULTRABERT_JEV_RECIPE` | `ultrabert-jev` model | *(inferred)* | How raw scores `s` become probabilities. Required when the checkpoint name does not contain a recipe; one of `sigmoid-norm`, `softmax-yes`, `softmax-yesno`, `sqrt-softplus`. The official default is used only for the default checkpoint or a name containing `sigmoid-norm`. |
+| `ULTRABERT_JEV_DEVICE` | `ultrabert-jev` model | `cpu` | Device (`cpu`, `cuda`, `mps`). CPU is enough for 380M. Weights are loaded in fp32; `trust_remote_code` is never set. |
+| `HF_HOME` | Hugging Face runtime | `~/.cache/huggingface` | Cache directory where Laya, Cua-S1 and UltraBERT-JEV checkpoints are downloaded on first run. |
 | `HF_HUB_OFFLINE` | Hugging Face runtime | `0` | When set to `1`, prevents network requests and forces models to load exclusively from local cache. |
