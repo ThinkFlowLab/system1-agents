@@ -45,6 +45,10 @@ alfworld-visual = [
 ]
 report = ["pillow>=10", "playwright>=1.45"]  # evals.replay: pages, GIFs; never imported by a runner
 laya = ["laya>=0.3.9"]  # the in-process decision model behind --model laya; pulls torch and transformers
+ultrabert-jev = [  # in-process --model ultrabert-jev; the UltraBERT class ships in transformers>=5.20.2 (card-tested 5.20.2)
+    "transformers>=5.20.2",
+    "torch>=2.9",
+]
 cua = [  # Cua-S1 Nano behind --model cua; pinned to the Cua PR that ships the checkpoints (trycua/cua#4023), pulls torch
     "cua-s1 @ git+https://github.com/trycua/cua.git@aea61b6eb97e2d8c0f6f71eb804e5769fe910af4#subdirectory=libs/cua-s1/python",
     "huggingface-hub>=0.24",
@@ -93,6 +97,7 @@ include = [
     "s1a/decision_models/cua.py",
     "s1a/decision_models/cua_four_b.py",
     "s1a/decision_models/laya.py",
+    "s1a/decision_models/ultrabert_jev.py",  # transformers/torch are imported only inside from_env / load_encoder
     "s1a/decision_models/omnijev.py",
 ]
 

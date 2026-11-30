@@ -12,7 +12,7 @@ TypeSafe "System One model". This repository uses the terms interchangeably. `--
 `clm` (CLM's `clm-serve` over HTTP, see [clm.md](clm.md)),
 `laya` (in process, behind `uv sync --extra laya`), `laya-served` (Laya served over HTTP by system1-omni, see
 [served-laya.md](served-laya.md)), `cua` (Cua-S1 Nano in process, behind `uv sync --extra cua`),
-`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `random` and `rule` (the tool front's baselines).
+`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `ultrabert-jev` (UltraBERT-JEV in process via `transformers.AutoModelForMaskedLM`), `random` and `rule` (the tool front's baselines).
 `build_model(model_name, seed=, rule=)` builds one from the environment; `llm` names the chat model, which `build_model` does not build.
 
 The registered paths, input modalities and question types are summarized in the [decision-model capability matrix](capabilities.md), separately from run evidence and hardware validation.
@@ -66,6 +66,7 @@ shorthands; `warm()` and `close()` open and release the backend.
 | `cua` | `CuaS1Model(scorer, collator, model=, context_bytes=, option_bytes=)` | `cua` | Cua-S1 Nano, one `score_elements` pass per request on a thread; choice questions only, text only, deterministic; the context is header, state and rules; the checkpoint reads its first 256 bytes, and the first overflowing request logs one warning; `from_env` reads `CUA_S1_*` (see [configuration.md](configuration.md)) |
 | `omnijev` | `OmniJevModel(agent, model=)` | `omnijev` | OmniJev (a Qwen3.5 vision-language decision model), one `MSO1.system_one` call per request on a thread; choice and noul questions over the observation's screenshot, deterministic; the text state, goal and rules go in front of each question (a browser state puts its recent actions first and caps the page text at 2,000 characters, so a long page cannot push the history out of the 6,000-character context), a browser element row becomes its label and value; a choice's probabilities, which OmniJev leaves `abstain` out of, are renormalised over the offered keys; an observation without an image is `MODEL_CALL_FAILED`; `from_env` reads `OMNIJEV_*` (see [configuration.md](configuration.md)); in process only: system1-omni has no OmniJev vision worker yet (its supported models are Laya, Open-Jev text and Cua-S1 screenshots), so there is no served `omnijev` path |
 | `onejev` | `OneJevModel(client, model=)` | `onejev` | OneJev (OmniJev org, Apache-2.0) served by `qev`/`flide` over TypeSafe-compatible `POST /v1/systemone` plus a `media` field; choice and noul over the observation's screenshot(s), deterministic; state carries `<image:N>` markers and each screenshot is a PNG/JPEG/WebP data URL in `media` (digest and size in `raw.sent_images`, never the bytes); an observation without an image is `MODEL_CALL_FAILED` (same policy as `omnijev`); one refused-connection / 502 / 504 retry within `ONEJEV_TIMEOUT_S`; `raw` keeps `served_by`, `url`, `request_id` and `server_timing`; `from_env` reads `ONEJEV_*` (see [configuration.md](configuration.md)); browser and `build_model` only — not tool/rails/`decide`. Local tests use a stub server; live GPU validation is **not recorded** in this checkout |
+| `ultrabert-jev` | `UltraBertJevModel(checkpoint=, recipe=, device=)` | `ultrabert-jev` | UltraBERT-JEV (Apache-2.0, ~380M encoder) in process via `transformers.AutoModelForMaskedLM` plus the card's exact prompt (one `<|mask|>` in front of each option, scored from the `" yes"` / `" no"` tokens); choice and noul, text only, deterministic; noul is a two-option Yes/No (or the provided `criteria` labels) and `p` is the true/Yes probability after recipe normalisation; images are dropped and no screenshot field is sent; `raw` keeps `checkpoint`, `recipe` (and how `s` became probabilities), `device`, and the `transformers` / `torch` versions; `from_env` reads `ULTRABERT_JEV_*` (see [configuration.md](configuration.md)); registered on tool, rails, browser (text state only), `decide`/`probe` and MCP. Contract tests stub the forward pass; live qualification is **not recorded** in this checkout |
 | `random` | `RandomModel(seed)` | `random` | uniform over the offered keys (contract confidence = `1/|options|`), one seeded stream per episode; choice questions only |
 | `rule` | `RuleModel(name, rule)` | the rule's name | one-hot, confidence 1; a key outside the menu raises `RuntimeError`, a bug in the rule |
 
@@ -100,6 +101,48 @@ ONEJEV_URL=http://127.0.0.1:8000 ONEJEV_TIMEOUT_S=60 \
 
 This is a setup recipe only. Capability registration and stub-server contract tests do **not** establish task
 success rates or hardware validation; see [capabilities.md](capabilities.md).
+
+### UltraBERT-JEV (in process)
+
+`ultrabert-jev` is registered in `build_model()` and on the tool, browser, rails, `decide`/`probe` and MCP fronts.
+The default is in-process [`AutoModelForMaskedLM`](https://huggingface.co/docs/transformers/model_doc/auto) of
+[Athekunal/ultrabert-jev-380m-sigmoid-norm](https://huggingface.co/Athekunal/ultrabert-jev-380m-sigmoid-norm) after
+`uv sync --extra ultrabert-jev` (CPU is enough for 380M; do not vendor the weights). There is no published
+`/v1/systemone` or `/v1/decide` server and no `bev`-style package: this is not Laya, not Beveridge, and not hosted
+Jev. Set `ULTRABERT_JEV_MODEL` to the default repo, `softmax-yes`, `softmax-yesno`, `sqrt-softplus` (or a Hugging
+Face id / local path). `ULTRABERT_JEV_RECIPE` is required only when a local path's name does not contain a recipe;
+the official default recipe is used only for the default checkpoint or a name containing `sigmoid-norm`.
+
+The request uses the [card's exact prompt](https://huggingface.co/Athekunal/ultrabert-jev-380m-sigmoid-norm):
+`State:` + passages + question + "Mark the correct option with yes and every other option with no." +
+`[k] <|mask|> option`. Tokens are `" yes"` and `" no"` (leading space); plain fill-mask use is a bug. The adapter
+loads in **fp32** and never passes `trust_remote_code=True` (the base repo's remote code names the weights
+differently and would leave them unloaded). The card reports that bf16 weights changed long-document accuracy; that
+is a loading rule, not an Agents result. The model is English and was trained with inputs of at most 10,240 tokens.
+
+The card's sample `decide()` returns raw scores `s`. Our `decide_many` contract needs a distribution, so the adapter
+applies the recipe that belongs to the checkpoint:
+
+- `sigmoid-norm`: `s =` `" yes"` − `" no"`, then sigmoid(`s`) / sum
+- `softmax-yes`: `s =` the `" yes"` logit, then softmax
+- `softmax-yesno`: `s =` `" yes"` − `" no"`, then softmax
+- `sqrt-softplus`: `s =` `" yes"` − `" no"`, then square-root softplus(`s`) / sum (the official card's score/loss,
+  not softmax over raw `s`)
+
+A dict observation state is one compact-JSON passage; a string state is one passage. Noul is mapped onto a
+two-option choice: the provided `criteria` labels when present, otherwise Yes/No, and the recipe-normalised
+probability of the true/Yes option becomes noul `p`. Images are dropped (text-only); no screenshot field is sent.
+Paper or card test-set percentages are not Agents results.
+
+Example (not run in CI; needs the extra, and is not a qualification record):
+
+```bash
+uv sync --extra ultrabert-jev
+uv run s1a probe path/to/cases.jsonl --model ultrabert-jev
+```
+
+The capability matrix distinguishes this **adapter wiring** from qualification on a named checkpoint:
+no live UltraBERT-JEV run is recorded in this checkout.
 
 ### Served JEV-VL
 
