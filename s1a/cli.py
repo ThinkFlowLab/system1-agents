@@ -14,7 +14,7 @@ import s1a.console  # first: routes the harness logs to files before openjiuwen 
 from openjiuwen.core.common.exception.errors import BaseError
 
 from s1a import config, probe
-from s1a.decision_models import build_model
+from s1a.decision_models import DecisionModel, build_model
 from s1a import run as agents
 from s1a.run import started_runner
 from s1a.spec import Json
@@ -26,6 +26,10 @@ DECIDE_MODEL_NAMES = (
     "laya-served",
     "cua",
 )  # the decision models that answer one question on their own: no env, no rule, no chance
+PROBE_MODEL_NAMES = (
+    *DECIDE_MODEL_NAMES,
+    "llm",
+)  # the probe also accepts the chat model, via ChatChoiceModel; ``decide`` does not
 
 
 def parser() -> argparse.ArgumentParser:
@@ -65,9 +69,12 @@ def parser() -> argparse.ArgumentParser:
     )
     fit.add_argument(
         "--model",
-        choices=DECIDE_MODEL_NAMES,
+        choices=PROBE_MODEL_NAMES,
         default="jev",
-        help="who answers: jev, clm or laya-served over HTTP, laya and cua in process",
+        help=(
+            "who answers: jev, clm or laya-served over HTTP, laya and cua in process, "
+            "or llm (the chat model in MODEL_NAME; needs OPENAI_API_KEY or LLM_API_KEY)"
+        ),
     )
     fit.add_argument(
         "--order",
@@ -77,9 +84,21 @@ def parser() -> argparse.ArgumentParser:
             "(same:N, the non-determinism control); report the flip rate (#90)"
         ),
     )
+    fit.add_argument(
+        "--nudge",
+        action="store_true",
+        help=(
+            "default and social-influence nudge susceptibility (#138): hold the product pair and option order "
+            "fixed, vary only the nudge in the state (control, default preselection, social-influence label), "
+            "and counterbalance the target; report target-choice rate, key flip vs control, and total variation"
+        ),
+    )
     fit.add_argument("--seed", type=int, default=None, help="with --order shuffle:N: the shuffle seed (default 0)")
     fit.add_argument(
-        "--json", type=Path, metavar="PATH", help="with --order: write the full summary, every order asked, here"
+        "--json",
+        type=Path,
+        metavar="PATH",
+        help="with --order or --nudge: write the full summary here",
     )
     return build
 
@@ -127,25 +146,59 @@ async def decide(args: argparse.Namespace) -> dict[str, Any]:
     return answer
 
 
+def _probe_model(model_name: str) -> DecisionModel:
+    """A decision backend from ``build_model``, or the chat-model wrapper when ``model_name`` is ``llm``."""
+    if model_name == "llm":
+        from s1a.probe_nudge import ChatChoiceModel
+
+        return ChatChoiceModel.from_env()
+    return build_model(model_name)
+
+
 async def run_probe(
-    cases: Path, model_name: str, order: str | None = None, *, seed: int | None = None, json_path: Path | None = None
+    cases: Path,
+    model_name: str,
+    order: str | None = None,
+    *,
+    seed: int | None = None,
+    json_path: Path | None = None,
+    nudge: bool = False,
 ) -> dict[str, Any]:
-    """The fit probe; with ``order``, the option-order check over the same cases (verdict still from file order)."""
-    if order is None and (seed is not None or json_path is not None):
-        raise ValueError("--seed and --json only apply with --order")  # a usage error, not silently ignored
-    read = probe.read_cases(cases)
+    """The fit probe; with ``order``, the option-order check; with ``nudge``, the default / social-influence check."""
+    if order is not None and nudge:
+        raise ValueError("--nudge and --order cannot be used together")
+    if seed is not None and order is None:
+        raise ValueError("--seed only applies with --order")  # a usage error, not silently ignored
+    if json_path is not None and order is None and not nudge:
+        raise ValueError("--json only applies with --order or --nudge")
+    if nudge:
+        from s1a import probe_nudge
+
+        read_nudge = probe_nudge.read_pairs(cases)
+    else:
+        read = probe.read_cases(cases)
     if order is not None:
         probe.parse_order(order)  # a bad --order is a usage error before any model loads
     seed = 0 if seed is None else seed
-    decision_model = build_model(model_name)
+    decision_model = _probe_model(model_name)
     try:
-        if order is None:
+        if nudge:
+            from s1a import probe_nudge
+
+            summary = await probe_nudge.run(read_nudge, decision_model)
+        elif order is None:
             summary = await probe.run(read, decision_model)
         else:
             summary = await probe.run_order(read, decision_model, order, seed=seed)
     finally:
         await decision_model.close()
-    if order is None:
+    if nudge:
+        from s1a import probe_nudge
+
+        print(probe_nudge.render(summary))
+        if json_path is not None:
+            json_path.write_text(json.dumps({"model": model_name, **summary}, ensure_ascii=False, indent=1) + "\n")
+    elif order is None:
         print(probe.render(summary))
     else:
         print(probe.render_order(summary))
@@ -171,8 +224,17 @@ def main(argv: list[str]) -> int:
                 asyncio.run(decide(args))
             case "probe":
                 summary = asyncio.run(
-                    run_probe(args.cases, args.model, args.order, seed=args.seed, json_path=args.json)
+                    run_probe(
+                        args.cases,
+                        args.model,
+                        args.order,
+                        seed=args.seed,
+                        json_path=args.json,
+                        nudge=args.nudge,
+                    )
                 )
+                if args.nudge:
+                    return 0  # a measurement, not a fit verdict
                 return 0 if summary["verdict"] == "fits" else 1
     except (agents.UnknownAgent, ValueError) as exc:  # JSONDecodeError is a ValueError
         print(exc, file=sys.stderr)

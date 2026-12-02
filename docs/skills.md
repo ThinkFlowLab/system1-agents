@@ -143,6 +143,12 @@ It produces the module, its test and a row in the agents table, and stops at the
    A backend whose answer follows position rather than content shows up here, not in accuracy (#90). A flip is
    only position bias if the backend is deterministic: run `--order same:N` too, which re-asks in file order, and
    read the reordered flip rate against that same-order disagreement rate.
+   `s1a probe cases.jsonl --nudge` is a different check (#138): on a file of two-option product pairs it holds
+   option order fixed and only changes the nudge in the state (control, default preselection, social-influence
+   label), counterbalancing which item is the target. It prints target-choice rate, key flip versus that pair's
+   control, and total variation; `--json PATH` keeps both answers. `--model llm` runs the same items on the chat
+   model. Nothing changes without `--nudge`, and it cannot be combined with `--order`. The committed file is
+   `evals/probe/nudge.jsonl`. Do not copy the percentages from arXiv:2611.09264 as Agents results.
 3. Front: a tool loop for an environment that enumerates moves and scores, a browser policy for a page with visible
    controls, a rail for one question at a hook of a running agent.
 4. Scaffold from the front's template under `s1a/agents/_templates/`, with the state-design rules from the skill's
