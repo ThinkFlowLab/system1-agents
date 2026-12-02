@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `s1a probe --nudge`: default and social-influence nudge susceptibility on a frozen text observation (#138).
+  Each two-option product pair is held fixed, including option order; only the nudge in the state changes
+  (control, a preselected default, or a highest-customer-satisfaction sentence). The target is counterbalanced
+  (set A / set B). The probe reports, per arm, the target-choice rate, the key flip rate versus that pair's
+  control, and the mean total variation; failures stay in the denominator. `--model llm` runs the same items
+  through the chat model (one-hot on the parsed key). Cases: `evals/probe/nudge.jsonl`. `--nudge` and `--order`
+  cannot be used together; without `--nudge` the fit probe is unchanged. No live row yet (needs Laya weights, a
+  Jev key, or a chat-model key); do not copy the paper's percentages. See `docs/nudge-susceptibility.md`.
+
 ## 0.4.0 - 2026-11-13
 
 ### Added
