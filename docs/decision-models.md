@@ -12,7 +12,7 @@ TypeSafe "System One model". This repository uses the terms interchangeably. `--
 `clm` (CLM's `clm-serve` over HTTP, see [clm.md](clm.md)),
 `laya` (in process, behind `uv sync --extra laya`), `laya-served` (Laya served over HTTP by system1-omni, see
 [served-laya.md](served-laya.md)), `cua` (Cua-S1 Nano in process, behind `uv sync --extra cua`),
-`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `random` and `rule` (the tool front's baselines).
+`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `decision` (Decision 1.0 in process or over `/v1/systemone`), `random` and `rule` (the tool front's baselines).
 `build_model(model_name, seed=, rule=)` builds one from the environment; `llm` names the chat model, which `build_model` does not build.
 
 The registered paths, input modalities and question types are summarized in the [decision-model capability matrix](capabilities.md), separately from run evidence and hardware validation.
@@ -65,6 +65,7 @@ shorthands; `warm()` and `close()` open and release the backend.
 | `laya-served` | `ServedLayaModel(client, model=, max_len=)` | `laya-served` | one `POST /v1/systemone` per request to `LAYA_SERVED_URL`, body built with `laya_question()` as for `laya`; one retry on a dropped connection, 502 or 504, and after `Retry-After` on 503, all within `LAYA_SERVED_TIMEOUT_S`; the same window check as `laya`; `model` is the served checkpoint and revision, and `raw` keeps `served_by`, `url`, `request_id` and `server_timing` (see [served-laya.md](served-laya.md)) |
 | `cua` | `CuaS1Model(scorer, collator, model=, context_bytes=, option_bytes=)` | `cua` | Cua-S1 Nano, one `score_elements` pass per request on a thread; choice questions only, text only, deterministic; the context is header, state and rules; the checkpoint reads its first 256 bytes, and the first overflowing request logs one warning; `from_env` reads `CUA_S1_*` (see [configuration.md](configuration.md)) |
 | `omnijev` | `OmniJevModel(agent, model=)` | `omnijev` | OmniJev (a Qwen3.5 vision-language decision model), one `MSO1.system_one` call per request on a thread; choice and noul questions over the observation's screenshot, deterministic; the text state, goal and rules go in front of each question (a browser state puts its recent actions first and caps the page text at 2,000 characters, so a long page cannot push the history out of the 6,000-character context), a browser element row becomes its label and value; a choice's probabilities, which OmniJev leaves `abstain` out of, are renormalised over the offered keys; an observation without an image is `MODEL_CALL_FAILED`; `from_env` reads `OMNIJEV_*` (see [configuration.md](configuration.md)); in process only: system1-omni has no OmniJev vision worker yet (its supported models are Laya, Open-Jev text and Cua-S1 screenshots), so there is no served `omnijev` path |
+| `decision` | `Decision10Model(client=, agent=, model=)` | `decision` | Decision 1.0 (Kai / Lex / Eos / Sol / Nox / Lux, Apache-2.0, vLLM Semantic Router) in process via `AutoModel.from_pretrained(..., trust_remote_code=True).system_one(...)` or served `DECISION10_URL` at `POST /v1/systemone`; official System One `state` + `questions` body; choice and noul only (the family also defines `score`, but Agents has no `ScoreQuestion`); text only (no `assets`/`images`); `DECISION10_MODEL` selects the checkpoint (default Kai-0.6B); `MODEL_SERVICE_CONFIG_ERROR` when neither weights nor `DECISION10_URL` can be used; official `invalid_question` and `max_length_exceeded` fail the request; shipped thresholds are uncalibrated. Not Jev, not Kev, not Laya. Contract tests use a stub server and a fake `system_one`; live qualification is not claimed ([#141](https://github.com/ThinkFlowLab/system1-agents/issues/141)) |
 | `onejev` | `OneJevModel(client, model=)` | `onejev` | OneJev (OmniJev org, Apache-2.0) served by `qev`/`flide` over TypeSafe-compatible `POST /v1/systemone` plus a `media` field; choice and noul over the observation's screenshot(s), deterministic; state carries `<image:N>` markers and each screenshot is a PNG/JPEG/WebP data URL in `media` (digest and size in `raw.sent_images`, never the bytes); an observation without an image is `MODEL_CALL_FAILED` (same policy as `omnijev`); one refused-connection / 502 / 504 retry within `ONEJEV_TIMEOUT_S`; `raw` keeps `served_by`, `url`, `request_id` and `server_timing`; `from_env` reads `ONEJEV_*` (see [configuration.md](configuration.md)); browser and `build_model` only — not tool/rails/`decide`. Local tests use a stub server; live GPU validation is **not recorded** in this checkout |
 | `random` | `RandomModel(seed)` | `random` | uniform over the offered keys (contract confidence = `1/|options|`), one seeded stream per episode; choice questions only |
 | `rule` | `RuleModel(name, rule)` | the rule's name | one-hot, confidence 1; a key outside the menu raises `RuntimeError`, a bug in the rule |
@@ -81,6 +82,36 @@ and API keys are referenced in [configuration.md](configuration.md). Latency and
 price: `benchmarks.md`. Laya (Convai Innovations, open weights, 0.4B parameters) and Cua-S1 Nano (Cua, 855K
 parameters) answer the same `choice` question in process.
 
+
+### Decision 1.0 (Kai / Lux family)
+
+`--model decision` is registered on the same text fronts as Laya and CLM (`s1a decide` / `probe`, tool, rails, MCP
+`decide`, and the browser text path). It is a distinct open family with a native System One body: not a Jev-compatible
+hosted model, and not Kev. Default checkpoint is [Kai-0.6B](https://huggingface.co/vllm-sr/Decision-1.0-Kai-0.6B),
+which can run on CPU. `DECISION10_MODEL` selects Lex / Eos / Sol / Nox / Lux (or a Hugging Face id or local path).
+
+Encoder checkpoints (Kai, Lex) have a 1,024-token input budget; decoder checkpoints on the Qwen3.5 backbone (Eos,
+Sol, Nox, Lux) have 16,384. Nothing is truncated: an over-long question fails the whole request with
+`max_length_exceeded`. Lux-9B is about 15.9 GB BF16 and needs 24 GiB or more of device memory; on CPU it runs in
+FP32. The family is text-only. Shipped thresholds are uncalibrated (`uncalibrated_preset`): a built-in question
+without a predicate uses 0.5.
+
+In-process loading uses the official card's `trust_remote_code=True` so Transformers can load the inference code
+shipped in the checkpoint repository. Do not copy the paper's or the model card's benchmark percentages into Agents
+docs as our results; those are their runs, on their 54-task suite.
+
+```bash
+# in process, Kai-0.6B on CPU
+uv sync --extra decision
+uv run s1a probe path/to/cases.jsonl --model decision
+
+# or a local server
+# vllm-sr serve vllm-sr/Decision-1.0-Kai-0.6B --engine
+DECISION10_URL=http://127.0.0.1:8000   uv run s1a probe path/to/cases.jsonl --model decision
+```
+
+The capability matrix distinguishes this **adapter wiring** from qualification on a named checkpoint and path:
+no live Decision 1.0 run is recorded in this checkout.
 
 ### Served OneJev
 

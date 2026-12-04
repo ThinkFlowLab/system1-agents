@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `--model decision`: [Decision 1.0](https://arxiv.org/abs/2611.18629) (Kai / Lex / Eos / Sol / Nox / Lux,
+  Apache-2.0, vLLM Semantic Router) as an in-process or served decision backend. Default is
+  `AutoModel.from_pretrained` of Kai-0.6B after `uv sync --extra decision` (`DECISION10_MODEL` selects the
+  checkpoint; Kai runs on CPU). `DECISION10_URL` wins when set and posts the official System One body to
+  `/v1/systemone`. Posts choice/noul only; no `assets`/`images` field (text-only family). In-process loading uses
+  the card's `trust_remote_code=True`. Weights are not vendored. Contract tests use a stub `/v1/systemone` server
+  and a fake `system_one`; live qualification is not claimed (#141). Shipped thresholds are uncalibrated.
+  Decision 1.0 is not Jev, not Kev, and not Laya.
+
 ## 0.4.0 - 2026-11-13
 
 ### Added

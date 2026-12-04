@@ -126,3 +126,14 @@ OneJev and its serving code are Apache License 2.0 (Copyright OmniJev Team). Thi
 vendor OneJev weights, training code, or the `qev`/`flide` packages; install and run them separately
 per the model card. The unrelated PyPI package named `qev` is not the OneJev server — install from the
 OneJev GitHub repository as the model card instructs.
+
+## Decision 1.0 (vLLM Semantic Router)
+
+The `--model decision` adapter (`s1a/decision_models/decision10.py`) talks to Decision 1.0 in process via
+`transformers.AutoModel.from_pretrained(..., trust_remote_code=True)` (`uv sync --extra decision`) or over HTTP
+to a `vllm-sr serve --engine` (or equivalent) process (`POST /v1/systemone`). The Decision 1.0 family
+([Kai](https://huggingface.co/vllm-sr/Decision-1.0-Kai-0.6B), Lex, Eos, Sol, Nox, Lux) is Apache License 2.0
+(Copyright 2026 The vLLM Semantic Router Authors). This repository does not vendor Decision 1.0 weights, training
+code, or the vLLM Semantic Router runtime; install and run them separately per the model card. In-process loading
+uses the official card's `trust_remote_code=True` so Transformers can load the inference code shipped in the
+checkpoint repository. Paper and model-card benchmark percentages are their runs, not Agents results.
