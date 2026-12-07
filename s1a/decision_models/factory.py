@@ -15,6 +15,7 @@ from s1a.decision_models.jev_vl_served import ServedJevVLModel
 from s1a.decision_models.laya import LayaModel
 from s1a.decision_models.omnijev import OmniJevModel
 from s1a.decision_models.onejev import OneJevModel
+from s1a.decision_models.anys1 import AnyS1Model
 from s1a.decision_models.served import ServedLayaModel
 
 DECISION_MODEL_NAMES = (
@@ -26,6 +27,7 @@ DECISION_MODEL_NAMES = (
     "cua",
     "omnijev",
     "onejev",
+    "anys1",
     "random",
     "rule",
 )  # the names that build a decision model; ``llm`` is not one
@@ -55,6 +57,8 @@ def build_model(model_name: str, *, seed: int = 0, rule: tuple[str, Rule] | None
             return OmniJevModel.from_env()  # the OmniJev import happens inside; it decides over a screenshot
         case "onejev":
             return OneJevModel.from_env()  # OneJev/qev over HTTP with media; screenshot required
+        case "anys1":
+            return AnyS1Model.from_env()  # AnyS1-4B over official serve_s1 /decide; no weights, text only
         case "random":
             return RandomModel(seed)
         case "rule":

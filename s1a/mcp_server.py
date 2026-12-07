@@ -31,8 +31,8 @@ INSTRUCTIONS = (
     "constraint puzzles or free-text generation. list_agents gives every agent's flags: a browser agent takes "
     "--model jev --goal '...' and needs a chat-model key (OPENAI_API_KEY or LLM_API_KEY plus MODEL_NAME), a Jev key "
     "(TYPESAFE_API_KEY or OPENROUTER_API_KEY) and Node for @playwright/mcp; a tool agent takes --model, --rethink and "
-    "--episodes; a rail takes --labelled-set. decide accepts model jev (default), clm, laya, cua or laya-served; local models "
-    "need their optional extra and no Jev key, laya-served needs LAYA_SERVED_URL. run_agent reports progress per "
+    "--episodes; a rail takes --labelled-set. decide accepts model jev (default), clm, laya, cua, laya-served or anys1; local models "
+    "need their optional extra and no Jev key, laya-served needs LAYA_SERVED_URL, anys1 needs ANYS1_URL. run_agent reports progress per "
     "episode or browser step when the request carries a progressToken."
 )
 
@@ -120,8 +120,10 @@ class Decision(TypedDict):
 LIST_AGENTS_HINTS = ToolAnnotations(  # imports local agent modules; no I/O beyond the checkout
     readOnlyHint=True, idempotentHint=True, openWorldHint=False
 )
-DECIDE_HINTS = ToolAnnotations(  # changes nothing, but jev, clm and laya-served call a remote service that may bill
-    readOnlyHint=True, openWorldHint=True
+DECIDE_HINTS = (
+    ToolAnnotations(  # changes nothing, but jev, clm, laya-served and anys1 call a remote service that may bill
+        readOnlyHint=True, openWorldHint=True
+    )
 )
 RUN_AGENT_HINTS = ToolAnnotations(  # a browser agent clicks and submits on live sites; a tool agent writes job folders
     readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True
@@ -182,12 +184,12 @@ async def decide(
     state: dict[str, Any],
     options: dict[str, str],
     rules: str,
-    model: Literal["jev", "clm", "laya", "laya-served", "cua"] = "jev",
+    model: Literal["jev", "clm", "laya", "laya-served", "cua", "anys1"] = "jev",
 ) -> Decision:
     """One choice question: the chosen key, probabilities, confidence (= max p) and decision latency in ms.
 
-    Use jev over HTTP (default), laya/cua locally after installing the matching extra, or laya-served against a
-    running Laya server (LAYA_SERVED_URL). Local model loading
+    Use jev over HTTP (default), laya/cua locally after installing the matching extra, laya-served against a
+    running Laya server (LAYA_SERVED_URL), or anys1 against official serve_s1 (ANYS1_URL). Local model loading
     is excluded from the reported latency.
     """
     async with _one_at_a_time(f"decide ({model})"):

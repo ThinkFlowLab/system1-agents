@@ -12,7 +12,7 @@ TypeSafe "System One model". This repository uses the terms interchangeably. `--
 `clm` (CLM's `clm-serve` over HTTP, see [clm.md](clm.md)),
 `laya` (in process, behind `uv sync --extra laya`), `laya-served` (Laya served over HTTP by system1-omni, see
 [served-laya.md](served-laya.md)), `cua` (Cua-S1 Nano in process, behind `uv sync --extra cua`),
-`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `random` and `rule` (the tool front's baselines).
+`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `anys1` (AnyS1-4B over official `serve_s1` `/decide`, text only), `random` and `rule` (the tool front's baselines).
 `build_model(model_name, seed=, rule=)` builds one from the environment; `llm` names the chat model, which `build_model` does not build.
 
 The registered paths, input modalities and question types are summarized in the [decision-model capability matrix](capabilities.md), separately from run evidence and hardware validation.
@@ -66,6 +66,7 @@ shorthands; `warm()` and `close()` open and release the backend.
 | `cua` | `CuaS1Model(scorer, collator, model=, context_bytes=, option_bytes=)` | `cua` | Cua-S1 Nano, one `score_elements` pass per request on a thread; choice questions only, text only, deterministic; the context is header, state and rules; the checkpoint reads its first 256 bytes, and the first overflowing request logs one warning; `from_env` reads `CUA_S1_*` (see [configuration.md](configuration.md)) |
 | `omnijev` | `OmniJevModel(agent, model=)` | `omnijev` | OmniJev (a Qwen3.5 vision-language decision model), one `MSO1.system_one` call per request on a thread; choice and noul questions over the observation's screenshot, deterministic; the text state, goal and rules go in front of each question (a browser state puts its recent actions first and caps the page text at 2,000 characters, so a long page cannot push the history out of the 6,000-character context), a browser element row becomes its label and value; a choice's probabilities, which OmniJev leaves `abstain` out of, are renormalised over the offered keys; an observation without an image is `MODEL_CALL_FAILED`; `from_env` reads `OMNIJEV_*` (see [configuration.md](configuration.md)); in process only: system1-omni has no OmniJev vision worker yet (its supported models are Laya, Open-Jev text and Cua-S1 screenshots), so there is no served `omnijev` path |
 | `onejev` | `OneJevModel(client, model=)` | `onejev` | OneJev (OmniJev org, Apache-2.0) served by `qev`/`flide` over TypeSafe-compatible `POST /v1/systemone` plus a `media` field; choice and noul over the observation's screenshot(s), deterministic; state carries `<image:N>` markers and each screenshot is a PNG/JPEG/WebP data URL in `media` (digest and size in `raw.sent_images`, never the bytes); an observation without an image is `MODEL_CALL_FAILED` (same policy as `omnijev`); one refused-connection / 502 / 504 retry within `ONEJEV_TIMEOUT_S`; `raw` keeps `served_by`, `url`, `request_id` and `server_timing`; `from_env` reads `ONEJEV_*` (see [configuration.md](configuration.md)); browser and `build_model` only — not tool/rails/`decide`. Local tests use a stub server; live GPU validation is **not recorded** in this checkout |
+| `anys1` | `AnyS1Model(client, model=)` | `anys1` | [AnyS1-4B](https://arxiv.org/abs/2611.23751) (Apache-2.0) served by official `python -m anys1.model.serve_s1` over **non-standard** `POST /decide` (the same handler also accepts `/v1/systemone`); choice and noul, text only, deterministic; `state` is a string (a dict observation is compact JSON); `questions` is a list of `{instruction, options: [...]}` in stable key order, and `probs[i]` maps back onto those keys; noul is two options (criteria labels, or Yes/No) with `p` the probability of the true/Yes option; screenshots are dropped and no image field is sent; the official server truncates state at 8,192 tokens (`max_state`); one refused-connection / 502 / 504 retry within `ANYS1_TIMEOUT_S`; `raw` keeps `served_by`, `url`, `endpoint`, `request_id` and `server_timing`; `from_env` requires `ANYS1_URL` (see [configuration.md](configuration.md)); registered on tool, rails, browser, `decide`/`probe`, and MCP `decide`. Local tests use a stub server; live GPU / weights validation is **not recorded** in this checkout. Paper cost, latency, and accuracy percentages are the authors' runs, not Agents results |
 | `random` | `RandomModel(seed)` | `random` | uniform over the offered keys (contract confidence = `1/|options|`), one seeded stream per episode; choice questions only |
 | `rule` | `RuleModel(name, rule)` | the rule's name | one-hot, confidence 1; a key outside the menu raises `RuntimeError`, a bug in the rule |
 
@@ -81,6 +82,34 @@ and API keys are referenced in [configuration.md](configuration.md). Latency and
 price: `benchmarks.md`. Laya (Convai Innovations, open weights, 0.4B parameters) and Cua-S1 Nano (Cua, 855K
 parameters) answer the same `choice` question in process.
 
+
+### Served AnyS1
+
+`anys1` is registered on the same text fronts as `jev` / `clm` / `laya-served` (tool, rails, browser, `s1a decide` /
+`probe`, MCP `decide`). Point `ANYS1_URL` at an official
+[`serve_s1`](https://github.com/middle-chunjie/AnyS1) process. The body is **not** the TypeSafe System One schema:
+do not point a `typesafe_sdk` client at this server and expect it to work unchanged. Weights are
+[smSquirrel/AnyS1-4B](https://huggingface.co/smSquirrel/AnyS1-4B) (Qwen3.5-4B-Base + rank-16 LoRA +
+`OptionInteractionHead` in `head.pt`); inference needs the AnyS1 package because of that custom head. Typical
+serve command (GPU + `bf16`; CPU + `fp32` is possible but heavy — raise `ANYS1_TIMEOUT_S`):
+
+```bash
+# terminal 1 — install from the AnyS1 repo, then download the checkpoint
+git clone https://github.com/middle-chunjie/AnyS1 && cd AnyS1 && pip install -e .
+# optional: pip install -e ".[train]" for the pointer runtime
+huggingface-cli download smSquirrel/AnyS1-4B --local-dir ckpt/AnyS1-4B
+python -m anys1.model.serve_s1 --checkpoint ckpt/AnyS1-4B --host 127.0.0.1 --port 8895 --device cuda --dtype bf16
+
+# terminal 2
+ANYS1_URL=http://127.0.0.1:8895 ANYS1_TIMEOUT_S=60 \
+  uv run s1a decide --model anys1 --state '{"task":"demo"}' --option a=one --option b=two --rules "pick one"
+```
+
+This is a setup recipe only. A live ALFWorld, WebShop, or other qualification run is not required to land the
+adapter and is not claimed here. Capability registration and stub-server contract tests do **not** establish
+task success rates or hardware validation; see [capabilities.md](capabilities.md). Do not treat AnyS1's
+published warm/cold deferral thresholds (for example `τ_cold = 0.918` in their README) as Agents defaults;
+that measurement belongs with #94.
 
 ### Served OneJev
 
