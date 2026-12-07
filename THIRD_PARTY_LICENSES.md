@@ -126,3 +126,13 @@ OneJev and its serving code are Apache License 2.0 (Copyright OmniJev Team). Thi
 vendor OneJev weights, training code, or the `qev`/`flide` packages; install and run them separately
 per the model card. The unrelated PyPI package named `qev` is not the OneJev server — install from the
 OneJev GitHub repository as the model card instructs.
+
+## AnyS1-4B
+
+The `--model anys1` adapter (`s1a/decision_models/anys1.py`) talks to an official
+[AnyS1](https://github.com/middle-chunjie/AnyS1) `serve_s1` server (`POST /decide`, also accepted at
+`/v1/systemone` on the same handler). AnyS1-4B weights ([smSquirrel/AnyS1-4B](https://huggingface.co/smSquirrel/AnyS1-4B))
+and the AnyS1 serving code are Apache License 2.0. This repository does not vendor AnyS1 weights, training
+code, the skill compiler, or the `anys1` package; install and run the official server separately per the
+model card. The wire format is AnyS1's list-shaped `/decide` body, not the TypeSafe System One schema.
+

@@ -7,6 +7,7 @@ their models' ``from_env``, so the package imports without those extras.
 
 from __future__ import annotations
 
+from s1a.decision_models.anys1 import AnyS1Model
 from s1a.decision_models.base import DecisionModel, JevTransport
 from s1a.decision_models.baselines import RandomModel, Rule, RuleModel
 from s1a.decision_models.cua import CuaS1Model
@@ -42,6 +43,7 @@ from s1a.decision_models.validation import (
 __all__ = [
     "DECISION_MODEL_NAMES",
     "Answer",
+    "AnyS1Model",
     "DecisionModel",
     "JevTransport",
     "ScriptedModel",

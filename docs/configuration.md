@@ -57,6 +57,9 @@ Variables can be exported in your shell or placed in a `.env` file at the root o
 | `ONEJEV_MODEL` | `onejev` model | `OmniJev/OneJev1.6-4B` | Model id sent in the `/v1/systemone` body (checkpoint the server loaded, e.g. `OmniJev/OneJev1.6-0.8B`). |
 | `ONEJEV_API_KEY` | `onejev` model | *(unset)* | Bearer token when the server expects one; loopback `qev`/`flide` usually needs none. |
 | `ONEJEV_TIMEOUT_S` | `onejev` model | `30` | Deadline per decision in seconds, the one refused-connection / 502 / 504 retry included. A finite number above 0. Raise for large checkpoints or a cold load. |
+| `ANYS1_URL` | `anys1` model | *(unset, required)* | Base URL of official `serve_s1`, e.g. `http://127.0.0.1:8895` (default port 8895). A URL that already ends in `/decide` or `/v1/systemone` is used as-is; otherwise the client posts to `/decide`. Fail closed when unset. |
+| `ANYS1_MODEL` | `anys1` model | `AnyS1-4B` | Recorded as the model id in replies and provenance. Not sent on the wire: the official `/decide` body has no `model` field. |
+| `ANYS1_TIMEOUT_S` | `anys1` model | `30` | Deadline per decision in seconds, the one refused-connection / 502 / 504 retry included. A finite number above 0. Raise for a CPU load or a cold checkpoint. |
 | `CUA_DRIVER_BIN` | `desktop` agent | `cua-driver` | Path to the `cua-driver` executable on Windows or macOS when not located on `PATH`. |
 | `CUA_DRIVER_PERMISSION_MODE` | `desktop` agent | `standard` | Permission mode passed to `cua-driver mcp` (`standard`, or `bounded` for restricted capability manifests). |
 | `HF_HOME` | Hugging Face runtime | `~/.cache/huggingface` | Cache directory where Laya and Cua-S1 checkpoints are downloaded on first run. |

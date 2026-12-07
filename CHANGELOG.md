@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `--model anys1`: [AnyS1-4B](https://arxiv.org/abs/2611.23751) as a **served** System One client against official
+  `python -m anys1.model.serve_s1` (`ANYS1_URL`, default port 8895). The wire format is not the TypeSafe System One
+  body: `state` is a string, `questions` is a list of `{instruction, options: [...]}`, and the reply is a
+  `decisions` list (`choice_idx`, letter `choice`, `p_max`, `probs`). Named option keys are mapped onto that list
+  in stable key order and `probs[i]` is mapped back onto those keys. Noul is two options (criteria labels, or
+  Yes/No) with `p` the probability of the true/Yes option. Screenshots are dropped; no image field is sent. The
+  official server truncates state at 8,192 tokens (`max_state`). Weights are Apache-2.0 and are not vendored.
+  Contract tests use a fake HTTP server; a live GPU / weights qualification is not claimed (#142).
+
 ## 0.4.0 - 2026-11-13
 
 ### Added
