@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `python -m evals.calibration`: a calibration and deferral-threshold transfer audit on in-repo labelled sets (#143).
+  It asks one backend the 30 ticket-router tickets (source) and the 20 injection-guard labelled records (transfer,
+  as a two-option choice), splits the source by a seeded label-stratified half/half procedure (default seed 143), and
+  reports accuracy with every attempt in the denominator, ECE of `max_p` (`max_k p_k`, the contract `confidence`
+  since #89) and of the backend's own `backend_confidence`, accuracy at confidence >= 0.9, a selective curve, a
+  temperature refit on the calibration half scored on the held-out half and the transfer set, and one automation
+  threshold fitted on the calibration half and applied unchanged elsewhere. Measurement only: no change to `decide`,
+  `probe`, agents or #94. Only the offline `random` baseline is recorded; do not copy arXiv:2612.00235 percentages.
+  See `docs/calibration-audit.md`.
+
 ## 0.4.0 - 2026-11-13
 
 ### Added

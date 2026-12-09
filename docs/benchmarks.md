@@ -228,6 +228,16 @@ uv run --with "$SDK" browsesafe predict --predict s1a.browsesafe_pp:predict \
   --view html --view markdown --view accessibility --output predictions.jsonl
 ```
 
+## Calibration and deferral-threshold transfer audit
+
+`python -m evals.calibration` (#143) asks one backend the 30 ticket-router tickets and the 20 injection-guard labelled
+records and reports ECE of `max_p` and of the backend's own confidence, a temperature refit, and one automation
+threshold fitted on a seeded half of the tickets (seed 143) and applied unchanged to the other half and to the
+injection records. Only the offline `random` baseline is recorded so far, in
+[results/calibration-audit](results/calibration-audit/README.md); the method is in
+[calibration-audit.md](calibration-audit.md). It is separate from #146 (backends as data-selection judges) and #147
+(MobSys1-Bench), which are other tasks.
+
 ## Series
 
 The protocol in `evals/README.md` quotes nothing under ten episodes and asks for 500 Blackjack hands. The series of
