@@ -107,7 +107,11 @@ def ece(rows: list[Row], name: str, *, bins: int = 10, temperature: float = 1.0)
         "gap": (mean_conf - acc) if scored and mean_conf is not None and acc is not None else None,
         "direction": None
         if not scored or mean_conf is None or acc is None
-        else ("over-confident" if mean_conf > acc else "under-confident" if mean_conf < acc else "calibrated"),
+        else (
+            "calibrated"
+            if math.isclose(mean_conf, acc, rel_tol=0.0, abs_tol=1e-9)  # float noise is not miscalibration
+            else ("over-confident" if mean_conf > acc else "under-confident")
+        ),
         "bins": table,
     }
 
