@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `python -m evals.selection_verification`: selection vs verification on the same tickets (#152). It builds paired
+  items from the 30 ticket-router tickets (each ticket as a five-queue selection, plus the ticket with each of the five
+  candidate queues as a verification), and reports selection accuracy, judging balanced accuracy, and the false-accept
+  rate on incorrect candidates overall and on correctly selected tickets, at acceptance thresholds 0.5, 0.7 and 0.9.
+  `--reference` adds a reference-answer arm. `random` and `rule` get the verification as a yes/no choice. Measurement
+  only. Only the offline `random` and `rule` baselines are recorded; do not copy arXiv:2612.12159 percentages. See
+  `docs/selection-verification.md`.
+
 ## 0.4.0 - 2026-11-13
 
 ### Added

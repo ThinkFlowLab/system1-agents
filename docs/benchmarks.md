@@ -228,6 +228,16 @@ uv run --with "$SDK" browsesafe predict --predict s1a.browsesafe_pp:predict \
   --view html --view markdown --view accessibility --output predictions.jsonl
 ```
 
+## Selection vs verification on the same tickets
+
+`python -m evals.selection_verification` (#152) asks one backend each of the 30 ticket-router tickets as a selection
+over five queues, and the same ticket with each candidate queue as a verification ("is this the right queue?"). It
+reports selection accuracy, judging balanced accuracy, and the false-accept rate on incorrect candidates, overall and
+on tickets selected correctly, at several acceptance thresholds. Only the offline `random` and `rule` baselines are
+recorded so far, in [results/selection-verification](results/selection-verification/README.md); the method is in
+[selection-verification.md](selection-verification.md). It is separate from #146 (data-selection judges), #143
+(calibration on intact sets) and #122 / #124 (the tool-call gate).
+
 ## Series
 
 The protocol in `evals/README.md` quotes nothing under ten episodes and asks for 500 Blackjack hands. The series of
