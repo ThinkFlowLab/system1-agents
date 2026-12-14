@@ -228,6 +228,16 @@ uv run --with "$SDK" browsesafe predict --predict s1a.browsesafe_pp:predict \
   --view html --view markdown --view accessibility --output predictions.jsonl
 ```
 
+## Evidence-removal confidence probe
+
+`python -m evals.evidence_removal` (#151) asks one backend each of the 30 ticket-router tickets as the ticket-router
+agent asks it, at redaction levels that replace a growing share of the words in the title and description with
+`[MASK]`, and on three evidence-free inputs asked in every cyclic order of the five queues. It reports accuracy, mean
+contract and backend confidence, and the share of answers on the most common queue, per level. Only the offline
+`random` and `rule` baselines are recorded so far, in [results/evidence-removal](results/evidence-removal/README.md);
+the method is in [evidence-removal.md](evidence-removal.md). It is separate from #143 (calibration on intact sets),
+#134 (planted false conclusions or evidence) and #154 (a decision-sink option).
+
 ## Series
 
 The protocol in `evals/README.md` quotes nothing under ten episodes and asks for 500 Blackjack hands. The series of
