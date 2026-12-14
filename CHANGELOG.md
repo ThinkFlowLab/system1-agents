@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `python -m evals.evidence_removal`: the evidence-removal confidence probe on the 30 ticket-router tickets (#151).
+  Each ticket is asked as the ticket-router agent asks it, at redaction levels (0%, 25%, 50%, 75%, 100%) that replace a
+  growing share of the words in its title and description with `[MASK]` in a fixed random order per ticket, plus three
+  evidence-free inputs (empty string, a row of placeholders, filler text), each in every cyclic order of the five
+  queues. It reports, per level, accuracy with every attempt in the denominator, mean contract confidence (`max_k p_k`),
+  mean `backend_confidence`, the share of answers on the most common queue and the share on `human`. Measurement only.
+  Only the offline `random` and `rule` baselines are recorded; do not copy arXiv:2612.07552 figures. See
+  `docs/evidence-removal.md`.
+
 ## 0.4.0 - 2026-11-13
 
 ### Added
