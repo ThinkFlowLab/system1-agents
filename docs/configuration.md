@@ -56,6 +56,9 @@ Variables can be exported in your shell or placed in a `.env` file at the root o
 | `ONEJEV_URL` | `onejev` model | *(unset, required)* | Base URL of a served OneJev (`qev`/`flide`), e.g. `http://127.0.0.1:8000`. Browser and `build_model` only; requires a screenshot in the observation. |
 | `ONEJEV_MODEL` | `onejev` model | `OmniJev/OneJev1.6-4B` | Model id sent in the `/v1/systemone` body (checkpoint the server loaded, e.g. `OmniJev/OneJev1.6-0.8B`). |
 | `ONEJEV_API_KEY` | `onejev` model | *(unset)* | Bearer token when the server expects one; loopback `qev`/`flide` usually needs none. |
+| `VLX_DECIDE_URL` | `vlx-decide` model | *(unset, required)* | Base URL of the official `vlx_decide_server.py`, e.g. `http://127.0.0.1:8000`; a URL ending in `/v1/systemone` is used as the endpoint. |
+| `VLX_DECIDE_MODEL` | `vlx-decide` model | `VLX-Decide-1.0-2B` | Model id recorded when the reply names none (e.g. `VLX-Decide-1.0-27B`); not sent on the wire. `/health` reports the served name. |
+| `VLX_DECIDE_TIMEOUT_S` | `vlx-decide` model | `30` | Deadline per decision in seconds, the one refused-connection / 502 / 504 retry included. A finite number above 0. Raise for 27B or a cold load. |
 | `ONEJEV_TIMEOUT_S` | `onejev` model | `30` | Deadline per decision in seconds, the one refused-connection / 502 / 504 retry included. A finite number above 0. Raise for large checkpoints or a cold load. |
 | `CUA_DRIVER_BIN` | `desktop` agent | `cua-driver` | Path to the `cua-driver` executable on Windows or macOS when not located on `PATH`. |
 | `CUA_DRIVER_PERMISSION_MODE` | `desktop` agent | `standard` | Permission mode passed to `cua-driver mcp` (`standard`, or `bounded` for restricted capability manifests). |

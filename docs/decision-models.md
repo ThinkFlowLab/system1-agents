@@ -12,7 +12,7 @@ TypeSafe "System One model". This repository uses the terms interchangeably. `--
 `clm` (CLM's `clm-serve` over HTTP, see [clm.md](clm.md)),
 `laya` (in process, behind `uv sync --extra laya`), `laya-served` (Laya served over HTTP by system1-omni, see
 [served-laya.md](served-laya.md)), `cua` (Cua-S1 Nano in process, behind `uv sync --extra cua`),
-`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `random` and `rule` (the tool front's baselines).
+`onejev` (OneJev over HTTP via `qev`/`flide` with a screenshot), `vlx-decide` (VLX-Decide over HTTP via the official `vlx_decide_server.py`, text or screenshot), `random` and `rule` (the tool front's baselines).
 `build_model(model_name, seed=, rule=)` builds one from the environment; `llm` names the chat model, which `build_model` does not build.
 
 The registered paths, input modalities and question types are summarized in the [decision-model capability matrix](capabilities.md), separately from run evidence and hardware validation.
@@ -66,6 +66,7 @@ shorthands; `warm()` and `close()` open and release the backend.
 | `cua` | `CuaS1Model(scorer, collator, model=, context_bytes=, option_bytes=)` | `cua` | Cua-S1 Nano, one `score_elements` pass per request on a thread; choice questions only, text only, deterministic; the context is header, state and rules; the checkpoint reads its first 256 bytes, and the first overflowing request logs one warning; `from_env` reads `CUA_S1_*` (see [configuration.md](configuration.md)) |
 | `omnijev` | `OmniJevModel(agent, model=)` | `omnijev` | OmniJev (a Qwen3.5 vision-language decision model), one `MSO1.system_one` call per request on a thread; choice and noul questions over the observation's screenshot, deterministic; the text state, goal and rules go in front of each question (a browser state puts its recent actions first and caps the page text at 2,000 characters, so a long page cannot push the history out of the 6,000-character context), a browser element row becomes its label and value; a choice's probabilities, which OmniJev leaves `abstain` out of, are renormalised over the offered keys; an observation without an image is `MODEL_CALL_FAILED`; `from_env` reads `OMNIJEV_*` (see [configuration.md](configuration.md)); in process only: system1-omni has no OmniJev vision worker yet (its supported models are Laya, Open-Jev text and Cua-S1 screenshots), so there is no served `omnijev` path |
 | `onejev` | `OneJevModel(client, model=)` | `onejev` | OneJev (OmniJev org, Apache-2.0) served by `qev`/`flide` over TypeSafe-compatible `POST /v1/systemone` plus a `media` field; choice and noul over the observation's screenshot(s), deterministic; state carries `<image:N>` markers and each screenshot is a PNG/JPEG/WebP data URL in `media` (digest and size in `raw.sent_images`, never the bytes); an observation without an image is `MODEL_CALL_FAILED` (same policy as `omnijev`); one refused-connection / 502 / 504 retry within `ONEJEV_TIMEOUT_S`; `raw` keeps `served_by`, `url`, `request_id` and `server_timing`; `from_env` reads `ONEJEV_*` (see [configuration.md](configuration.md)); browser and `build_model` only — not tool/rails/`decide`. Local tests use a stub server; live GPU validation is **not recorded** in this checkout |
+| `vlx-decide` | `VLXDecideModel(client, model=)` | `vlx-decide` | VLX-Decide (OmAI Lab, 2B / 27B, preview, OmAI Model License v1.0) served by the official `vlx_decide_server.py` over `POST /v1/systemone`; choice and noul over text or the observation's screenshot(s), deterministic; screenshots are PNG/JPEG/WebP base64 data URLs in the top-level `images` list and no `<image:N>` marker is added (the model rejects a literal placeholder token); the step record keeps each image's digest and size in `raw.sent_images`, never the bytes; a per-question `invalid_question` / `max_length_exceeded` / `invalid_model_output` error or a missing answer is `MODEL_CALL_FAILED`; VLX's entropy-based `confidence` is kept as `backend_confidence`; one refused-connection / 502 / 504 retry within `VLX_DECIDE_TIMEOUT_S`; `raw` keeps `served_by` (from `GET /health`), `url`, `request_id` and `server_timing`; `from_env` reads `VLX_DECIDE_*` and fails closed without `VLX_DECIDE_URL` (see [configuration.md](configuration.md)); registered on the text fronts, the browser front and `build_model`. Local tests use a stub server; live GPU validation is **not recorded** in this checkout |
 | `random` | `RandomModel(seed)` | `random` | uniform over the offered keys (contract confidence = `1/|options|`), one seeded stream per episode; choice questions only |
 | `rule` | `RuleModel(name, rule)` | the rule's name | one-hot, confidence 1; a key outside the menu raises `RuntimeError`, a bug in the rule |
 
@@ -100,6 +101,36 @@ ONEJEV_URL=http://127.0.0.1:8000 ONEJEV_TIMEOUT_S=60 \
 
 This is a setup recipe only. Capability registration and stub-server contract tests do **not** establish task
 success rates or hardware validation; see [capabilities.md](capabilities.md).
+
+### Served VLX-Decide
+
+`vlx-decide` is registered on the text fronts (`s1a decide`, `s1a probe`, tool agents, rails, MCP `decide`), the
+browser front and `build_model()`. Point `VLX_DECIDE_URL` at the official server from
+[om-ai-lab/VLX-Decide](https://github.com/om-ai-lab/VLX-Decide). Example smoke (not run in CI; needs a GPU):
+
+```bash
+# terminal 1 — from a downloaded omlab/VLX-Decide-1.0-2B (or -27B) directory
+python vlx_decide_server.py --model . --device cuda:0 --port 8000
+
+# terminal 2
+VLX_DECIDE_URL=http://127.0.0.1:8000 \
+  uv run s1a decide --model vlx-decide --state '{"ticket": "refund please"}' --option billing=money --option tech=bugs --rules ""
+VLX_DECIDE_URL=http://127.0.0.1:8000 VLX_DECIDE_TIMEOUT_S=60 \
+  uv run s1a run flights --model vlx-decide --rethink off
+```
+
+Request: `{"state", "questions": {id: {"type": "choice"|"noul", "instructions", "criteria"}}, "images": [...]}`.
+`images` is sent only when the observation carries images, in observation order, as base64 data URLs (the server
+accepts data URLs only by default, at most 8,000,000 bytes per image). Response: `{"model", "answers": {id: ...},
+"usage": {"latency_ms"}}`; a choice answer has `choice`, `probabilities` and `confidence`, a noul answer has
+`noul` = P(true). VLX's `confidence` is one minus the normalised entropy (the Decision 2.0 measure), so it is kept
+as `backend_confidence`; the contract `confidence` stays `max_k p_k`. Whether the server averages a choice over
+the option order and its reverse (`permutation_average`) is a server-side setting this adapter neither sets nor
+reads; #90 measures option-order flips separately. Video input and the `score` head are not used.
+
+This is a setup recipe only. Capability registration and stub-server contract tests do **not** establish task
+success rates or hardware validation; see [capabilities.md](capabilities.md). The weights are preview and under
+the OmAI Model License v1.0 (see [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md)).
 
 ### Served JEV-VL
 

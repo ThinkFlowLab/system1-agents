@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased
 
+### Added
+
+- `--model vlx-decide`: [VLX-Decide](https://github.com/om-ai-lab/VLX-Decide) (2B / 27B, preview; OmAI Model
+  License v1.0, not Apache-2.0) as a **served** multimodal System One backend against the official
+  `vlx_decide_server.py` (`VLX_DECIDE_URL`, optional `VLX_DECIDE_MODEL` / `VLX_DECIDE_TIMEOUT_S`; fails closed
+  without the URL). Choice and noul over text or screenshots: screenshots go in the top-level `images` list as
+  PNG/JPEG/WebP base64 data URLs, with no `<image:N>` marker, and the step record keeps their digest and size
+  only. A per-question error (`invalid_question`, `max_length_exceeded`, `invalid_model_output`) or a missing
+  answer fails the decision. VLX's entropy-based `confidence` is kept as `backend_confidence`; contract
+  `confidence` stays `max_k p_k`. Registered on the text fronts (`decide`/`probe`, tool, rails, MCP `decide`),
+  the browser front and `build_model`. Contract tests use a stub server; no live run is claimed (#150).
+
 ## 0.4.0 - 2026-11-13
 
 ### Added

@@ -23,3 +23,6 @@ This product includes software developed by third parties:
   Beurer-Kellner, Marc Fischer, and Florian Tramèr). Full license text: THIRD_PARTY_LICENSES.md
 - s1a/decision_models/onejev.py: HTTP client for OneJev / qev (OmniJev/OneJev), Apache-2.0;
   the weights and server are not vendored. Details: THIRD_PARTY_LICENSES.md
+- s1a/decision_models/vlx_decide.py: HTTP client for VLX-Decide (om-ai-lab/VLX-Decide,
+  omlab/VLX-Decide-1.0-2B / -27B), OmAI Model License v1.0; the weights and server are not
+  vendored. Details: THIRD_PARTY_LICENSES.md

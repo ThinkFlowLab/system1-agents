@@ -30,6 +30,7 @@ from s1a.decision_models.types import (
     Reply,
     Usage,
 )
+from s1a.decision_models.vlx_decide import VLXDecideModel
 from s1a.decision_models.validation import (
     choice_confidence,
     choice_faults,
@@ -65,6 +66,7 @@ __all__ = [
     "Rule",
     "RuleModel",
     "Usage",
+    "VLXDecideModel",
     "build_model",
     "choice_confidence",
     "choice_faults",
