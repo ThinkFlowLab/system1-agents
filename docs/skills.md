@@ -76,8 +76,9 @@ description and the flags `run_agent` accepts for it; an agent whose optional de
 unavailable with the error. `run_agent(name, flags)` runs one agent with the flags of `s1a run <name>` and returns
 its JSON object. `decide(state, options, rules, model="jev")` answers one choice question: the chosen key, a
 probability per option, a confidence and the latency in ms. `model` accepts `jev`, `clm`, `laya`, `laya-served`
-or `cua`; callers that omit it keep using Jev. `clm` needs `CLM_URL` (a running `clm-serve`) and `laya-served` needs
-`LAYA_SERVED_URL`. For local decisions, install the matching extra in the server's checkout (`uv sync
+or `cua`, or `vlx-decide`; callers that omit it keep using Jev. `clm` needs `CLM_URL` (a running `clm-serve`) and `laya-served` needs
+`LAYA_SERVED_URL`; `vlx-decide` needs `VLX_DECIDE_URL` (the official `vlx_decide_server.py`). For local decisions,
+install the matching extra in the server's checkout (`uv sync
 --extra laya` or `uv sync --extra cua`) and pass `model="laya"` or `model="cua"`; no Jev API key is needed.
 The first local call may download the checkpoint. Each call loads and closes its model; `ms` measures the
 decision, not model loading. Model output stays off the stdio protocol stream.

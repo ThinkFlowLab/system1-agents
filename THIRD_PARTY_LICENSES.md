@@ -126,3 +126,15 @@ OneJev and its serving code are Apache License 2.0 (Copyright OmniJev Team). Thi
 vendor OneJev weights, training code, or the `qev`/`flide` packages; install and run them separately
 per the model card. The unrelated PyPI package named `qev` is not the OneJev server — install from the
 OneJev GitHub repository as the model card instructs.
+
+## VLX-Decide
+
+The `--model vlx-decide` adapter (`s1a/decision_models/vlx_decide.py`) talks to a locally served
+[VLX-Decide](https://github.com/om-ai-lab/VLX-Decide) checkpoint through the project's
+`vlx_decide_server.py` (`POST /v1/systemone`, `GET /health`). VLX-Decide and its serving code are under the
+**OmAI Model License v1.0** (Copyright OmAI), not Apache-2.0. That license allows non-commercial use and
+redistribution; Commercial Use is allowed only while the user's Annual Revenue is below US$10,000,000, and at
+or above that level a separate written commercial license from OmAI is required. The released 2B and 27B
+weights are marked **preview**. This repository does not vendor VLX-Decide weights or serving code; download
+and run them separately per the model card
+([LICENSE](https://huggingface.co/omlab/VLX-Decide-1.0-2B/blob/main/LICENSE)).
